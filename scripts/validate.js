@@ -22,7 +22,8 @@ check(/<meta\s+name="viewport"/i.test(html), '缺少 viewport 声明');
 check(/<title>每日待办小册<\/title>/.test(html), '缺少页面标题');
 
 // 2. 关键 DOM 节点
-const ids = ['weekLabel', 'summary', 'days', 'currentView', 'historyView', 'historyList'];
+const ids = ['weekLabel', 'summary', 'days', 'currentView', 'historyView', 'historyList',
+  'exportBtn', 'importBtn', 'importFile', 'toast'];
 for (const id of ids) {
   check(html.includes(`id="${id}"`), `缺少必要节点 #${id}`);
 }
@@ -42,6 +43,9 @@ check(code.includes("var WEEKDAYS = ['周一','周二','周三','周四','周五
   '缺少周一至周日的星期定义');
 check(code.includes('disabled>'), '历史记录复选框未禁用（应为只读）');
 check(/function esc\(/.test(code), '缺少 HTML 转义函数');
+check(code.includes('JSON.stringify') && code.includes('JSON.parse'), '缺少 JSON 导出/导入逻辑');
+check(code.includes('new Blob(') && code.includes('new FileReader()'), '缺少文件下载或读取实现');
+check(code.includes('URL.revokeObjectURL'), '缺少下载链接释放逻辑');
 
 // 5. 离线可用：不得依赖外部脚本或样式
 check(!/<script[^>]+src=/i.test(html), '不应引用外部脚本');
