@@ -49,7 +49,8 @@ check(code.includes('URL.revokeObjectURL'), '缺少下载链接释放逻辑');
 
 // 5. 离线可用：不得依赖外部脚本或样式
 check(!/<script[^>]+src=/i.test(html), '不应引用外部脚本');
-check(!/<link[^>]+href=/i.test(html), '不应引用外部样式');
+check(!/<link[^>]+rel=["']stylesheet["']/i.test(html), '不应引用外部样式');
+check(!/(?:src|href)=["']https?:\/\//i.test(html), '不应引用外部网络资源');
 
 console.log('✅ 校验通过：HTML 结构、内嵌 JS 语法、核心功能与离线依赖均正常');
 console.log(`   index.html: ${Buffer.byteLength(html, 'utf8')} bytes`);
