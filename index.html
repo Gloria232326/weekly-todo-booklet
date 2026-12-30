@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>每日待办小册</title>
+<style>
+  :root{
+    --paper:#faf7f0; --card:#fffdf8; --ink:#2f2a24; --muted:#8a8175;
+    --line:#e7dfd1; --accent:#b4703f; --accent-soft:#f4e7d8;
+    --done:#5d8a6b; --done-soft:#e9f2eb; --today:#fdf3e3;
+    --shadow:0 2px 10px rgba(60,45,25,.06);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:"PingFang SC","Microsoft YaHei",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+    line-height:1.55;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 56px}
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;
+    border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:20px}
+  .brand h1{margin:0;font-size:28px;letter-spacing:.06em;font-weight:700}
+  .brand p{margin:4px 0 0;color:var(--muted);font-size:13px}
+  .week-label{font-size:14px;color:var(--ink);background:var(--accent-soft);
+    border:1px solid #e8d3bc;border-radius:999px;padding:6px 14px;white-space:nowrap}
+  .tabs{display:flex;gap:8px;margin-bottom:22px}
+  .tab{border:1px solid var(--line);background:var(--card);color:var(--muted);
+    padding:9px 20px;border-radius:8px;cursor:pointer;font-size:14px;font-weight:600;transition:.15s}
+  .tab:hover{border-color:var(--accent);color:var(--ink)}
+  .tab.active{background:var(--ink);border-color:var(--ink);color:#fff}
+  .summary{display:flex;flex-wrap:wrap;align-items:center;gap:18px;margin-bottom:20px;
+    background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;box-shadow:var(--shadow)}
+  .summary .stat{font-size:13px;color:var(--muted)}
+  .summary .stat b{color:var(--ink);font-size:16px;margin-left:4px}
+  .bar{flex:1;min-width:140px;height:8px;background:var(--line);border-radius:999px;overflow:hidden}
+  .bar > i{display:block;height:100%;background:var(--done);width:0;transition:width .3s}
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:12px}
+  .day{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    box-shadow:var(--shadow);display:flex;flex-direction:column;min-height:280px;overflow:hidden}
+  .day.today{border-color:var(--accent);background:var(--today)}
+  .day-head{padding:12px 12px 10px;border-bottom:1px dashed var(--line);display:flex;
+    align-items:baseline;justify-content:space-between;gap:6px}
+  .day-name{font-size:15px;font-weight:700}
+  .day-date{font-size:12px;color:var(--muted)}
+  .badge{font-size:10px;background:var(--accent);color:#fff;border-radius:4px;padding:1px 5px;margin-left:4px;vertical-align:middle}
+  .day-body{padding:10px 10px 4px;flex:1}
+  .todo{display:flex;align-items:flex-start;gap:7px;padding:6px 4px;border-bottom:1px solid #f0ebe1;font-size:13px}
+  .todo:last-child{border-bottom:none}
+  .todo input[type=checkbox]{margin:3px 0 0;accent-color:var(--done);width:15px;height:15px;cursor:pointer;flex:none}
+  .todo .text{flex:1;word-break:break-word;cursor:pointer}
+  .todo.done .text{text-decoration:line-through;color:var(--muted)}
+  .todo .del{border:none;background:none;color:#c5b9a8;cursor:pointer;font-size:15px;line-height:1;padding:0 2px;flex:none}
+  .todo .del:hover{color:#c05a4a}
+  .empty-day{color:#b9afa0;font-size:12px;padding:14px 4px;text-align:center}
+  .day-form{display:flex;gap:5px;padding:9px;border-top:1px dashed var(--line);background:#fdfbf6}
+  .day-form input{min-width:0;flex:1;border:1px solid var(--line);border-radius:6px;padding:6px 8px;
+    font-size:12px;background:#fff;color:var(--ink);outline:none}
+  .day-form input:focus{border-color:var(--accent)}
+  .day-form button{border:none;background:var(--accent);color:#fff;border-radius:6px;
+    padding:0 9px;font-size:12px;cursor:pointer;flex:none}
+  .day-form button:hover{filter:brightness(.94)}
+  .day-count{font-size:11px;color:var(--muted);padding:0 12px 10px}
+  .week-block{background:var(--card);border:1px solid var(--line);border-radius:10px;
+    box-shadow:var(--shadow);margin-bottom:16px;overflow:hidden}
+  .week-block-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
+    padding:12px 16px;background:#f5f0e6;border-bottom:1px solid var(--line)}
+  .week-block-head h3{margin:0;font-size:15px}
+  .week-block-head .meta{font-size:12px;color:var(--muted)}
+  .readonly-tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:2px 9px}
+  .hist-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0}
+  .hist-day{padding:10px 12px;border-right:1px dashed var(--line);min-height:96px}
+  .hist-day:last-child{border-right:none}
+  .hist-day h4{margin:0 0 6px;font-size:12px;color:var(--accent);font-weight:700}
+  .hist-day ul{margin:0;padding:0;list-style:none;font-size:12px}
+  .hist-day li{display:flex;gap:6px;align-items:flex-start;padding:2px 0;color:var(--ink)}
+  .hist-day li.done{color:var(--muted);text-decoration:line-through}
+  .hist-day li input{margin:2px 0 0;accent-color:var(--done);width:13px;height:13px;flex:none;cursor:default}
+  .hist-day .none{color:#b9afa0;font-size:11px}
+  .empty-state{text-align:center;padding:48px 20px;color:var(--muted);
+    background:var(--card);border:1px dashed var(--line);border-radius:10px}
+  .empty-state strong{display:block;color:var(--ink);font-size:16px;margin-bottom:6px}
+  .hidden{display:none!important}
+  footer{margin-top:28px;text-align:center;color:#a69b8c;font-size:12px}
+  @media(max-width:900px){
+    .days{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .hist-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .hist-day{border-right:none;border-bottom:1px dashed var(--line)}
+  }
+  @media(max-width:520px){
+    .days,.hist-grid{grid-template-columns:1fr}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>每日待办小册</h1>
+      <p>周一至周日 · 当周记录 · 历史归档只读</p>
+    </div>
+    <div class="week-label" id="weekLabel"></div>
+  </header>
+
+  <div class="tabs">
+    <button class="tab active" data-tab="current" type="button">本周记录</button>
+    <button class="tab" data-tab="history" type="button">历史记录</button>
+  </div>
+
+  <section id="currentView">
+    <div class="summary" id="summary"></div>
+    <div class="days" id="days"></div>
+  </section>
+
+  <section id="historyView" class="hidden">
+    <div id="historyList"></div>
+  </section>
+
+  <footer>数据保存在当前浏览器本地 · 仅展示当周可编辑，历史记录仅供查看</footer>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  var STORAGE_KEY = 'weekly_todo_booklet_v1';
+  var WEEKDAYS = ['周一','周二','周三','周四','周五','周六','周日'];
+  var items = load();
+  var activeTab = 'current';
+
+  function pad(n){ return String(n).padStart(2,'0'); }
+  function toKey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+  function fromKey(s){ var p=s.split('-').map(Number); return new Date(p[0],p[1]-1,p[2]); }
+  function mondayOf(d){
+    var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());
+    x.setDate(x.getDate() - ((x.getDay()+6)%7));
+    return x;
+  }
+  function weekDates(ref){
+    var m=mondayOf(ref), out=[];
+    for(var i=0;i<7;i++){ var d=new Date(m); d.setDate(m.getDate()+i); out.push(toKey(d)); }
+    return out;
+  }
+  function weekStartOf(dateKey){ return toKey(mondayOf(fromKey(dateKey))); }
+  function esc(s){ return String(s).replace(/[&<>"']/g,function(c){
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
+  function uid(){
+    return (typeof crypto!=='undefined' && crypto.randomUUID)
+      ? crypto.randomUUID() : 't'+Date.now()+Math.random().toString(16).slice(2);
+  }
+  function load(){
+    try{
+      var raw=localStorage.getItem(STORAGE_KEY);
+      var arr=raw?JSON.parse(raw):[];
+      return Array.isArray(arr)?arr.filter(function(x){return x&&x.date&&x.text;}):[];
+    }catch(e){ return []; }
+  }
+  function save(){
+    try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }
+    catch(e){ console.error('保存失败',e); }
+  }
+
+  function renderCurrent(){
+    var now=new Date(), todayKey=toKey(now), dates=weekDates(now);
+    var monday=dates[0], sunday=dates[6];
+    document.getElementById('weekLabel').textContent =
+      '本周：'+monday+' ~ '+sunday;
+
+    var weekItems=items.filter(function(it){ return dates.indexOf(it.date)!==-1; });
+    var doneCount=weekItems.filter(function(it){return it.done;}).length;
+    var pct=weekItems.length?Math.round(doneCount/weekItems.length*100):0;
+    var summary=document.getElementById('summary');
+    summary.innerHTML =
+      '<span class="stat">本周待办<b>'+weekItems.length+'</b></span>'+
+      '<span class="stat">已完成<b>'+doneCount+'</b></span>'+
+      '<span class="stat">完成率<b>'+pct+'%</b></span>'+
+      '<div class="bar"><i style="width:'+pct+'%"></i></div>';
+
+    var html='';
+    dates.forEach(function(dateKey,idx){
+      var dayItems=weekItems.filter(function(it){return it.date===dateKey;});
+      var d=dayItems.filter(function(it){return it.done;}).length;
+      var isToday=dateKey===todayKey;
+      html += '<div class="day'+(isToday?' today':'')+'">'+
+        '<div class="day-head"><div><span class="day-name">'+WEEKDAYS[idx]+'</span>'+
+        (isToday?'<span class="badge">今天</span>':'')+'</div>'+
+        '<span class="day-date">'+dateKey.slice(5)+'</span></div>'+
+        '<div class="day-body">';
+      if(dayItems.length===0){
+        html += '<div class="empty-day">暂无待办</div>';
+      }else{
+        dayItems.forEach(function(it){
+          html += '<div class="todo'+(it.done?' done':'')+'">'+
+            '<input type="checkbox" data-act="toggle" data-id="'+esc(it.id)+'"'+(it.done?' checked':'')+' aria-label="标记完成">'+
+            '<span class="text" data-act="toggle" data-id="'+esc(it.id)+'">'+esc(it.text)+'</span>'+
+            '<button class="del" type="button" data-act="delete" data-id="'+esc(it.id)+'" title="删除">×</button>'+
+            '</div>';
+        });
+      }
+      html += '</div>'+
+        '<div class="day-count">'+d+' / '+dayItems.length+' 已完成</div>'+
+        '<form class="day-form" data-date="'+dateKey+'">'+
+        '<input type="text" maxlength="120" placeholder="添加待办…" aria-label="'+WEEKDAYS[idx]+'待办">'+
+        '<button type="submit">添加</button></form></div>';
+    });
+    document.getElementById('days').innerHTML=html;
+  }
+
+  function renderHistory(){
+    var currentWeek=weekStartOf(toKey(new Date()));
+    var groups={};
+    items.forEach(function(it){
+      var wk=weekStartOf(it.date);
+      if(wk<currentWeek){ (groups[wk]=groups[wk]||[]).push(it); }
+    });
+    var keys=Object.keys(groups).sort().reverse();
+    var box=document.getElementById('historyList');
+    if(keys.length===0){
+      box.innerHTML='<div class="empty-state"><strong>暂无历史记录</strong>上一周及更早的待办会归档显示在这里，且仅可查看。</div>';
+      return;
+    }
+    var html='';
+    keys.forEach(function(wk){
+      var dates=weekDates(fromKey(wk));
+      var all=groups[wk];
+      var done=all.filter(function(it){return it.done;}).length;
+      html += '<div class="week-block"><div class="week-block-head">'+
+        '<h3>'+wk+' ~ '+dates[6]+'</h3>'+
+        '<span class="meta">共 '+all.length+' 项 · 已完成 '+done+' 项</span>'+
+        '<span class="readonly-tag">仅查看</span></div><div class="hist-grid">';
+      dates.forEach(function(dateKey,idx){
+        var dayItems=all.filter(function(it){return it.date===dateKey;});
+        html += '<div class="hist-day"><h4>'+WEEKDAYS[idx]+' '+dateKey.slice(5)+'</h4>';
+        if(dayItems.length===0){ html+='<div class="none">无记录</div>'; }
+        else{
+          html+='<ul>';
+          dayItems.forEach(function(it){
+            html += '<li class="'+(it.done?'done':'')+'">'+
+              '<input type="checkbox"'+(it.done?' checked':'')+' disabled>'+
+              '<span>'+esc(it.text)+'</span></li>';
+          });
+          html+='</ul>';
+        }
+        html+='</div>';
+      });
+      html+='</div></div>';
+    });
+    box.innerHTML=html;
+  }
+
+  function render(){ renderCurrent(); renderHistory(); }
+
+  document.getElementById('days').addEventListener('submit',function(e){
+    var form=e.target.closest('.day-form');
+    if(!form) return;
+    e.preventDefault();
+    var input=form.querySelector('input');
+    var text=input.value.trim();
+    if(!text) return;
+    items.push({id:uid(),date:form.dataset.date,text:text,done:false,createdAt:Date.now()});
+    save(); render();
+    var next=document.querySelector('.day-form[data-date="'+form.dataset.date+'"] input');
+    if(next) next.focus();
+  });
+
+  document.getElementById('days').addEventListener('click',function(e){
+    var el=e.target.closest('[data-act]');
+    if(!el) return;
+    var id=el.dataset.id, act=el.dataset.act;
+    if(act==='delete'){
+      items=items.filter(function(it){return it.id!==id;});
+      save(); render();
+    }else if(act==='toggle' && el.tagName!=='INPUT'){
+      var cb=el.parentElement.querySelector('input[type=checkbox]');
+      if(cb) cb.click();
+    }
+  });
+
+  document.getElementById('days').addEventListener('change',function(e){
+    if(e.target.matches('input[type=checkbox][data-act="toggle"]')){
+      var it=items.find(function(x){return x.id===e.target.dataset.id;});
+      if(it){ it.done=e.target.checked; save(); render(); }
+    }
+  });
+
+  document.querySelectorAll('.tab').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      activeTab=btn.dataset.tab;
+      document.querySelectorAll('.tab').forEach(function(b){b.classList.toggle('active',b===btn);});
+      document.getElementById('currentView').classList.toggle('hidden',activeTab!=='current');
+      document.getElementById('historyView').classList.toggle('hidden',activeTab!=='history');
+      if(activeTab==='history') renderHistory(); else renderCurrent();
+    });
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
